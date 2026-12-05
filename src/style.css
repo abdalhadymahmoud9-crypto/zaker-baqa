@@ -1,3 +1,5 @@
+html,body{overflow-x:hidden;max-width:100%}
+*,*::before,*::after{box-sizing:border-box}
 html, body, #root { margin: 0; min-height: 100%; }
 .mz-app { --navy:#232a45; --navy2:#1a2038; --bg:#f3f4fa; --card:#ffffff; --ink:#1b2033; --ink2:#667090; --line:#e4e7f1; --acc:#2a9d86; --accsoft:#e3f4ef; --yel:#ffc933; --wrong:#e5483b; --sh:0 6px 20px rgba(35,42,69,.08);
   color:var(--ink); background:var(--bg); margin:-24px; padding:0 0 96px; min-height:100vh; font-size:16px; line-height:1.65; font-weight:500; }
