@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileCard, useLocalState } from '@instinct/files';
+import { FileCard, useLocalState } from './platform';
 import { LESSONS, Lesson } from './data';
 import { QUESTIONS } from './questions';
 
