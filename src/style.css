@@ -108,7 +108,7 @@ html, body, #root { margin: 0; min-height: 100%; }
 .mz-app{--bg:#ffffff;--card:#ffffff;--line:#e9edef;--ink:#111b21;--ink2:#667781;--sh:none;--accsoft:#e7f6f2;font-size:16px}
 .mz-app[data-theme="dark"]{--bg:#111b21;--card:#111b21;--line:#222d34;--ink:#e9edef;--ink2:#8696a0;--accsoft:#1d3b44}
 .mz-top{background:var(--navy);box-shadow:none;padding:4px 16px;color:#fff} .mz-top .mz-brand{color:#fff;font-size:21px} .mz-top .mz-theme{background:rgba(255,255,255,.14);color:#fff}
-.mz-main{padding:0 0 8px;max-width:720px}
+.mz-main{padding:0 0 96px;max-width:720px}
 .mz-main>*{margin-inline:16px} .mz-main>.mz-hd,.mz-main>section{margin-inline:0}
 .mz-hd{background:none;color:var(--ink);box-shadow:none;border-radius:0;padding:16px 16px 4px}
 .mz-chip{background:var(--accsoft);color:var(--acc);font-size:13px}

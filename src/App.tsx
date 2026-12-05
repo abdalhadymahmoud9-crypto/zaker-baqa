@@ -16,7 +16,7 @@ const SUBJECTS = [
   { id: 'programming', title: 'البرمجة والذكاء الاصطناعي', note: 'كتب البكالوريا الرسمية', group: 'xb' },
   { id: 'psychology', title: 'علم النفس', note: 'كتب البكالوريا الرسمية', group: 'xb' },
   { id: 'business', title: 'مبادئ الأعمال', note: 'وحدات الكتاب فقط (مفيش دروس في الفهرس)', group: 'xb' },
-  { id: 'accounting', title: 'المحاسبة', note: 'وحدات الكتاب فقط، بعض الصفحات تقريبية (±١)', group: 'xb' },
+  { id: 'accounting', title: 'المحاسبة', note: 'وحدات الكتاب، أرقام الصفحات مطابقة لفهرس الكتاب', group: 'xb' },
   { id: 'french1', title: 'الفرنسية (لغة أولى)', note: 'وحدات الكتاب فقط', group: 'xb' },
   { id: 'french2', title: 'الفرنسية (لغة ثانية)', note: 'دروس الكتاب', group: 'xb' },
   { id: 'german2', title: 'الألمانية (لغة ثانية)', note: 'دروس الكتاب', group: 'xb' },
@@ -76,7 +76,7 @@ function Ext({ href, children, cls }: { href: string; children: React.ReactNode;
 
 
 type Profile = { name: string; grade: '' | 'g1' | 'g2'; track: string; hours: number; date: string; hard: string[]; style: string };
-const TRACKS = ['طب وعلوم الحياة', 'هندسة وعلوم الحاسب', 'أعمال', 'آداب وفنون'];
+const TRACKS = ['هندسة وعلوم الحاسب', 'طب وعلوم الحياة', 'أعمال', 'آداب وفنون'];
 const STYLES = ['فيديوهات', 'قراءة الكتاب', 'حل أسئلة'];
 function myGroups(p: Profile | null) { return !p || !p.grade ? ['tb', 'xb', 'g1'] : p.grade === 'g1' ? ['g1'] : ['tb', 'xb']; }
 function Onboarding({ onDone, onSkip }: { onDone: (p: Profile) => void; onSkip: () => void }) {
@@ -172,7 +172,7 @@ const CORE: Sec = { h: 'المواد الأساسية', ids: ['arabic', 'english
 const LANGS: Sec = { h: 'لغة ثانية (اختياري)', ids: ['french2', 'german2', 'spanish2', 'italian2', 'chinese2', 'french1'] };
 const PLANS: Record<string, { title: string; note: string; secs: Sec[] }> = {
   'طب وعلوم الحياة': { title: 'مسار الطب وعلوم الحياة', note: 'كتب المسار الرسمية متاحة.', secs: [{ h: 'مواد المسار', ids: ['physics', 'chemistry', 'math'] }, CORE, LANGS] },
-  'هندسة وعلوم الحاسب': { title: 'مسار الهندسة وعلوم الحاسب', note: 'كتب الأساسيات والبرمجة متاحة. الرياضيات والفيزياء هنا من كتب مسار الطب لحد ما نضيف كتب المسار.', secs: [{ h: 'مواد المسار', ids: ['math', 'physics', 'programming', 'chemistry'] }, CORE, LANGS] },
+  'هندسة وعلوم الحاسب': { title: 'مسار الهندسة وعلوم الحاسب', note: 'مواد المسار: البرمجة والذكاء الاصطناعي والرياضيات والفيزياء والكيمياء، ومعاها العربي والإنجليزي والتاريخ. الرياضيات والفيزياء هنا من كتب مسار الطب لحد ما كتب المسار تتضاف.', secs: [{ h: 'مواد المسار', ids: ['programming', 'math', 'physics', 'chemistry'] }, CORE, LANGS] },
   'أعمال': { title: 'مسار الأعمال', note: 'كتب المسار المتاحة: مبادئ الأعمال والمحاسبة (وحدات الكتاب فقط).', secs: [{ h: 'مواد المسار', ids: ['business', 'accounting', 'math'] }, CORE, LANGS] },
   'آداب وفنون': { title: 'مسار الآداب والفنون', note: 'كتب المسار المتاحة: علم النفس. باقي كتب المسار لسه بتتجهز.', secs: [{ h: 'مواد المسار', ids: ['psychology'] }, CORE, LANGS] },
   'g1': { title: 'أولى ثانوي · الترم الأول', note: 'كتب الترم الأول الرسمية.', secs: [
@@ -302,17 +302,21 @@ function Review({ go }: { go: (v: View) => void }) {
     <h1 className="mz-t">راجع</h1>
     <p className="mz-note">مراجعات يوتيوب مجانية من قنوات مدرسين، بروابطها الأصلية. هي للصف الثاني الثانوي بالنظام العام، فهي قريبة من المنهج ومش مطابقة له.</p>
     {REVISIONS.map(r => <Ext key={r.url} href={r.url} cls="mz-rev"><strong>{r.title}</strong><span>القناة: <bdi>{r.channel}</bdi></span></Ext>)}
-    <div className="mz-callout"><strong>مراجعات البكالوريا نفسها</strong>مراجعات حسب فصول كتاب البكالوريا لسه مش جاهزة. أسرع طريقة دلوقتي تفتح الدرس من <button type="button" className="mz-inline" onClick={() => go({ name: 'study' })}>قسم ذاكر</button>.</div>
+    <div className="mz-callout"><strong>بنك الأسئلة</strong>فيه {QUESTIONS.length} سؤال على مناهج البكالوريا، تقدر تحلهم وتشوف الشرح والمصدر في تبويب <button type="button" className="mz-inline" onClick={() => go({ name: 'exam' })}>امتحن</button>. ومراجعات البكالوريا بالفصول لسه بتتجهز، فأسرع طريقة تفتح الدرس من <button type="button" className="mz-inline" onClick={() => go({ name: 'study' })}>قسم ذاكر</button>.</div>
   </>;
 }
 
 function Exam({ go, answers, answer, reset }: { go: (v: View) => void; answers: Record<string, number>; answer: (q: string, i: number) => void; reset: () => void }) {
   const ans = QUESTIONS.filter(q => q.id in answers); const right = ans.filter(q => answers[q.id] === q.answer).length;
+  const examSubs = Array.from(new Set(QUESTIONS.map(q => byId(q.lesson).subject)));
   return <>
     <h1 className="mz-t">امتحن</h1>
     <button type="button" className="mz-more" onClick={() => go({ name: 'review' })}>مراجعات نهائية على يوتيوب ‹</button>
-    <p className="mz-note">كل الأسئلة المتاحة حاليًا ({QUESTIONS.length}) من كتابي الفيزياء. نتيجتك: {right} من {ans.length} اتجاوب.</p>
-    {QUESTIONS.map((q, i) => <div key={q.id}><p className="mz-crumb">{byId(q.lesson).title}</p><QCard q={q} n={i + 1} picked={answers[q.id]} answer={answer} /></div>)}
+    <p className="mz-note">بنك الأسئلة فيه {QUESTIONS.length} سؤال على مناهج البكالوريا ({examSubs.map(s => subj(s)).join(' · ')}). نتيجتك: {right} من {ans.length} اتجاوب.</p>
+    {examSubs.map(s => <section key={s}>
+      <h2 className="mz-h">{subj(s)}</h2>
+      {QUESTIONS.filter(q => byId(q.lesson).subject === s).map((q, i) => <div key={q.id}><p className="mz-crumb">{byId(q.lesson).title}</p><QCard q={q} n={i + 1} picked={answers[q.id]} answer={answer} /></div>)}
+    </section>)}
     <button type="button" className="mz-ghostbtn" onClick={reset}>مسح الإجابات والبدء من جديد</button>
   </>;
 }
