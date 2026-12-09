@@ -1,63 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileCard, useLocalState } from './platform';
-import { LESSONS, Lesson } from './data';
-import { QUESTIONS } from './questions';
+import { LESSONS, type Lesson } from './data';
+import { QUESTIONS, type Q } from './questions';
+import { GROUPS, SUBJECTS, CHAPTERS, REVISIONS, PLANS, TRACKS, STYLES, colorOf, byId, subj, myGroups, planKey, type SubjId } from './catalog';
+import { INTERVALS, ymd, addDays, streakOf, nextDue, dueIds as dueToday, planStats, searchLessons, botMatch, shuffleOptions, exportProgress, importProgress, parseHash, hashOf, type Profile, type Due, type Route } from './logic';
 
-type SubjId = string;
-type View = { name: 'home' } | { name: 'study' } | { name: 'subject'; id: SubjId } | { name: 'lesson'; id: string } | { name: 'review' } | { name: 'exam' } | { name: 'me' } | { name: 'bot' };
-const GROUPS = [{ id: 'tb', title: 'تانية بكالوريا · مسار الطب وعلوم الحياة' }, { id: 'xb', title: 'مواد بكالوريا إضافية' }, { id: 'g1', title: 'أولى ثانوي · الترم الأول' }];
-const SUBJECTS = [
-  { id: 'physics', title: 'الفيزياء', note: 'الجزءان الأول والثاني', group: 'tb' },
-  { id: 'math', title: 'الرياضيات', note: 'الجزءان الأول والثاني', group: 'tb' },
-  { id: 'arabic', title: 'اللغة العربية', note: 'الجزءان الأول والثاني', group: 'tb' },
-  { id: 'history', title: 'التاريخ', note: 'الجزءان الأول والثاني', group: 'tb' },
-  { id: 'english', title: 'اللغة الإنجليزية', note: 'الجزءان الأول والثاني (الكتاب بالإنجليزي)', group: 'tb' },
-  { id: 'chemistry', title: 'الكيمياء', note: 'كتب البكالوريا الرسمية', group: 'xb' },
-  { id: 'programming', title: 'البرمجة والذكاء الاصطناعي', note: 'كتب البكالوريا الرسمية', group: 'xb' },
-  { id: 'psychology', title: 'علم النفس', note: 'كتب البكالوريا الرسمية', group: 'xb' },
-  { id: 'business', title: 'مبادئ الأعمال', note: 'وحدات الكتاب فقط (مفيش دروس في الفهرس)', group: 'xb' },
-  { id: 'accounting', title: 'المحاسبة', note: 'وحدات الكتاب، أرقام الصفحات مطابقة لفهرس الكتاب', group: 'xb' },
-  { id: 'french1', title: 'الفرنسية (لغة أولى)', note: 'وحدات الكتاب فقط', group: 'xb' },
-  { id: 'french2', title: 'الفرنسية (لغة ثانية)', note: 'دروس الكتاب', group: 'xb' },
-  { id: 'german2', title: 'الألمانية (لغة ثانية)', note: 'دروس الكتاب', group: 'xb' },
-  { id: 'spanish2', title: 'الإسبانية (لغة ثانية)', note: 'الجزء الأول، وحدات فقط', group: 'xb' },
-  { id: 'italian2', title: 'الإيطالية (لغة ثانية)', note: 'الجزء الأول، وحدات فقط', group: 'xb' },
-  { id: 'chinese2', title: 'الصينية (لغة ثانية)', note: '٣ مجموعات حسب صفحات الكتاب (تحتاج مراجعة)', group: 'xb' },
-  { id: 'g1-math', title: 'الرياضيات', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-arabic', title: 'اللغة العربية', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-english', title: 'اللغة الإنجليزية', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-science', title: 'العلوم المتكاملة', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-ict', title: 'تكنولوجيا المعلومات والاتصالات', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-philosophy', title: 'الفلسفة والمنطق', note: 'الترم الأول (الفصول فقط)', group: 'g1' },
-  { id: 'g1-history', title: 'التاريخ', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-islamic', title: 'التربية الإسلامية', note: 'الترم الأول والثاني', group: 'g1' },
-  { id: 'g1-nahw', title: 'النحو والصرف', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-christian', title: 'التربية المسيحية', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-english2', title: 'اللغة الإنجليزية (لغة ثانية)', note: 'الترم الأول', group: 'g1' },
-  { id: 'g1-french2', title: 'الفرنسية (لغة ثانية)', note: 'وحدات فقط', group: 'g1' },
-  { id: 'g1-story', title: 'قصة عنترة', note: 'الترم الأول', group: 'g1' },
-];
-const CHAPTERS: Record<string, string> = {
-  'english|الجزء الأول|1': "Concept 1: Well-being", 'english|الجزء الأول|2': "Concept 2: Experiences", 'english|الجزء الأول|3': "Concept 3: Identity", 'english|الجزء الأول|4': "Concept 4: Consumption and Choice", 'english|الجزء الأول|5': "Concept 5: Sharing the Planet", 'english|الجزء الثاني|6': "Concept 6: A World for All", 'english|الجزء الثاني|7': "Concept 7: Passion and Purpose", 'english|الجزء الثاني|8': "Concept 8: Identity Across Time", 'english|الجزء الثاني|9': "Concept 9: Belonging and Well-being", 'english|الجزء الثاني|10': "Concept 10: Invisible Consumption",
-  'history|الجزء الأول|1': 'مصر بين الماضي والحاضر', 'history|الجزء الأول|2': 'تحولات القوة وبناء الوعي بمصر', 'history|الجزء الأول|3': 'مصر وقضايا التحرر الوطني', 'history|الجزء الثاني|4': 'الحربان العالميتان وتحولات النظام الدولي', 'history|الجزء الثاني|5': 'مصر والقضية الفلسطينية', 'history|الجزء الثاني|6': 'السلام العالمي بين الواقع والمأمول',
-  'arabic|الجزء الأول|1': 'العلم والضمير', 'arabic|الجزء الأول|2': 'سلطان الكلمة الرقمية', 'arabic|الجزء الأول|3': 'الإنسان وكرامته', 'arabic|الجزء الثاني|4': 'بناء الوعي', 'arabic|الجزء الثاني|5': 'فن التفاوض والقيادة', 'arabic|الجزء الثاني|6': 'الثقافة أسلوب حياة',
-  'physics|الجزء الأول|1': 'الميكانيكا (القوى والحركة)', 'physics|الجزء الأول|2': 'الحركة الاهتزازية والموجات',
-  'physics|الجزء الثاني|1': 'الغازات والحرارة', 'physics|الجزء الثاني|2': 'الكهرباء الساكنة', 'physics|الجزء الثاني|3': 'التيار الكهربي والدوائر',
-  'physics|الجزء الثاني|4': 'المغناطيسية والحث الكهرومغناطيسي', 'physics|الجزء الثاني|5': 'الطبيعة الكمية للضوء والمادة',
-  'math|الجزء الأول|1': 'البراهين الجبرية', 'math|الجزء الأول|2': 'المتتابعات', 'math|الجزء الأول|3': 'الأعداد المركّبة والمعادلات', 'math|الجزء الأول|4': 'الهندسة والمعادلات',
-  'math|الجزء الثاني|5': 'الدوال المثلثية', 'math|الجزء الثاني|6': 'الأسس واللوغاريتمات', 'math|الجزء الثاني|7': 'التفاضل والتكامل', 'math|الجزء الثاني|8': 'المتغيّرات العشوائية',
-};
-const REVISIONS = [
-  { title: 'مراجعة وشرح منهج الفيزياء كاملًا في ساعتين ونص', channel: 'Mohamed Reda - محمد رضا', url: 'https://www.youtube.com/watch?v=ajYSHkWkMHE' },
-  { title: 'مراجعة فيزياء الصف الثاني الثانوي، الجزء الأول، أهم أفكار الامتحان', channel: 'EL Mohandes Physics', url: 'https://www.youtube.com/watch?v=XmARqXb0LaM' },
-  { title: 'كتاب الامتحان فيزياء تانية ثانوي، الفصل الثالث: التداخل والحيود', channel: 'Mr. Abdalla Zein Eldin', url: 'https://www.youtube.com/watch?v=eetN6qv6U8A' },
-];
-const HUES = ['#2a9d86', '#5b6bd6', '#e07a3f', '#c2559b', '#3f9ad6', '#8c6bd1', '#c99a14', '#d65b5b'];
-const colorOf = (id: string) => HUES[Math.max(0, SUBJECTS.findIndex(s => s.id === id)) % HUES.length];
-const byId = (id: string) => LESSONS.find(l => l.id === id)!;
-const subj_title = (id: string) => SUBJECTS.find(s => s.id === id)!.title;
-const subj = (id: string) => SUBJECTS.find(s => s.id === id)!.title;
-
+type View = Route;
 
 const ICONS: Record<string, string> = {
   home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -74,11 +22,6 @@ function Ext({ href, children, cls }: { href: string; children: React.ReactNode;
   return <a className={cls || 'mz-link'} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
 
-
-type Profile = { name: string; grade: '' | 'g1' | 'g2'; track: string; hours: number; date: string; hard: string[]; style: string };
-const TRACKS = ['هندسة وعلوم الحاسب', 'طب وعلوم الحياة', 'أعمال', 'آداب وفنون'];
-const STYLES = ['فيديوهات', 'قراءة الكتاب', 'حل أسئلة'];
-function myGroups(p: Profile | null) { return !p || !p.grade ? ['tb', 'xb', 'g1'] : p.grade === 'g1' ? ['g1'] : ['tb', 'xb']; }
 function Onboarding({ onDone, onSkip }: { onDone: (p: Profile) => void; onSkip: () => void }) {
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Profile>({ name: '', grade: '', track: '', hours: 2, date: '', hard: [], style: '' });
@@ -104,14 +47,9 @@ function Onboarding({ onDone, onSkip }: { onDone: (p: Profile) => void; onSkip: 
   </section>;
 }
 
-const INTERVALS = [1, 3, 7, 14, 30];
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const addDays = (s: string, n: number) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
-function streakOf(log: Record<string, number>) { let s = 0; let d = ymd(new Date()); if (!log[d]) d = addDays(d, -1); while (log[d]) { s++; d = addDays(d, -1); } return s; }
-type Due = Record<string, { step: number; next: string }>;
 function Focus({ onDone, total }: { onDone: () => void; total: number }) {
   const [end, setEnd] = useState<number | null>(null); const [, tick] = useState(0);
-  React.useEffect(() => { if (end === null) return; const t = setInterval(() => { tick(x => x + 1); if (Date.now() >= end) { setEnd(null); onDone(); } }, 500); return () => clearInterval(t); }, [end]);
+  useEffect(() => { if (end === null) return; const t = setInterval(() => { tick(x => x + 1); if (Date.now() >= end) { setEnd(null); onDone(); } }, 500); return () => clearInterval(t); }, [end]);
   const left = end === null ? 25 * 60 : Math.max(0, Math.round((end - Date.now()) / 1000));
   return <div className="mz-callout mz-focus"><strong>مؤقت تركيز ٢٥ دقيقة</strong>
     <span className="mz-clock" dir="ltr">{String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}</span>
@@ -120,10 +58,11 @@ function Focus({ onDone, total }: { onDone: () => void; total: number }) {
 }
 
 export function App() {
-  const [view, setView] = useState<View>({ name: 'home' });
+  const [view, setView] = useState<View>(() => parseHash(window.location.hash) ?? { name: 'home' });
   const [theme, setTheme, tSaved] = useLocalState<string>('mz-theme.v1', 'light');
   const [done, setDone, dSaved] = useLocalState<string[]>('mz-done.v1', []);
-  const [answers, setAnswers] = useLocalState<Record<string, number>>('mz-answers.v1', {});
+  // v2: answers are stored against the shuffled option order, so v1 indexes would be misread.
+  const [answers, setAnswers, aSaved] = useLocalState<Record<string, number>>('mz-answers.v2', {});
   const [plan, setPlan] = useLocalState<{ date: string; hours: number }>('mz-plan.v1', { date: '', hours: 2 });
   const [profile, setProfile] = useLocalState<Profile | null>('mz-profile.v1', null);
   const finishOnb = (p: Profile) => { setProfile(p); if (p.date || p.hours) setPlan({ date: p.date, hours: p.hours }); };
@@ -133,12 +72,48 @@ export function App() {
   const [focus, setFocus] = useLocalState<number>('mz-focus.v1', 0);
   const today = ymd(new Date());
   const bump = () => setLog({ ...log, [today]: (log[today] || 0) + 1 });
-  const review = (id: string) => { const st = (due[id]?.step ?? 0) + 1; const nd = { ...due }; if (st >= INTERVALS.length) delete nd[id]; else nd[id] = { step: st, next: addDays(today, INTERVALS[st]) }; setDue(nd); bump(); };
+  const review = (id: string) => {
+    const nd = { ...due }, next = nextDue(due[id]?.step ?? 0, today);
+    if (next) nd[id] = next; else delete nd[id];
+    setDue(nd); bump();
+  };
   const [last, setLast] = useLocalState<string>('mz-last.v1', '');
-  const go = (v: View) => { if (v.name === 'lesson') setLast(v.id); setView(v); try { window.scrollTo(0, 0); } catch { /* ignore */ } };
-  const toggleDone = (id: string) => { if (!dSaved.ready) return; if (done.includes(id)) { setDone(done.filter(x => x !== id)); const nd = { ...due }; delete nd[id]; setDue(nd); } else { setDone([...done, id]); setDue({ ...due, [id]: { step: 0, next: addDays(today, INTERVALS[0]) } }); bump(); } };
-  const answer = (qid: string, i: number) => { if (!(qid in answers)) { setAnswers({ ...answers, [qid]: i }); bump(); } };
+  const go = (v: View) => {
+    if (v.name === 'lesson') setLast(v.id);
+    setView(v);
+    try { window.history.replaceState(null, '', hashOf(v)); } catch { /* file:// */ }
+    try { window.scrollTo(0, 0); } catch { /* ignore */ }
+  };
+  // Deep links: #/lesson/<id> and #/subject/<id> can be shared on WhatsApp and reopen in place.
+  useEffect(() => {
+    const on = () => { const r = parseHash(window.location.hash); if (r) setView(r); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => { const h = mainRef.current?.querySelector('h1') as HTMLElement | null; if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }, [view]);
+  const toggleDone = (id: string) => {
+    if (!dSaved.ready) return;
+    if (done.includes(id)) { setDone(done.filter(x => x !== id)); const nd = { ...due }; delete nd[id]; setDue(nd); }
+    else { setDone([...done, id]); setDue({ ...due, [id]: { step: 0, next: addDays(today, INTERVALS[0]) } }); bump(); }
+  };
+  const answer = (qid: string, i: number) => { if (!aSaved.ready) return; if (!(qid in answers)) { setAnswers({ ...answers, [qid]: i }); bump(); } };
+  const backup = () => exportProgress({ done, answers, notes, due, log, plan, profile });
+  const restore = (text: string) => {
+    const r = importProgress(text);
+    if (!r.ok) return r.error || 'الملف مش مقروء.';
+    const d = r.data!;
+    if (d.done) setDone(d.done);
+    if (d.answers) setAnswers(d.answers);
+    if (d.notes) setNotes(d.notes);
+    if (d.due) setDue(d.due);
+    if (d.log) setLog(d.log);
+    if (d.plan) setPlan(d.plan);
+    if (d.profile !== undefined) setProfile(d.profile);
+    return '';
+  };
   const tab = view.name === 'subject' || view.name === 'lesson' || view.name === 'study' ? 'study' : view.name === 'review' ? 'exam' : view.name;
+  const dueNow = dueToday(due, today);
 
   return <FileCard lang="ar" dir="rtl">
     <div className="mz-app" data-theme={theme}>
@@ -146,41 +121,27 @@ export function App() {
         <button type="button" className="mz-brand" onClick={() => go({ name: 'home' })}><Mark /><span>ذاكر بقا</span></button>
         <button type="button" className="mz-theme" aria-label="تبديل الوضع الفاتح والغامق" onClick={() => tSaved.ready && setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'فاتح' : 'غامق'}</button>
       </header>
-      <main className="mz-main">
+      <main className="mz-main" ref={mainRef}>
         {!profile && <Onboarding onDone={finishOnb} onSkip={() => setProfile({ name: '', grade: '', track: '', hours: 2, date: '', hard: [], style: '' })} />}
-        {profile && view.name === 'home' && <Home go={go} doneIds={done} last={last} profile={profile} streak={streakOf(log)} todayCount={log[today] || 0} dueIds={Object.keys(due).filter(id => due[id].next <= today)} focus={focus} onFocus={() => setFocus(focus + 25)} />}
+        {profile && view.name === 'home' && <Home go={go} doneIds={done} last={last} profile={profile} streak={streakOf(log, today)} todayCount={log[today] || 0} dueIds={dueNow} focus={focus} onFocus={() => setFocus(focus + 25)} />}
         {profile && view.name === 'study' && <Study go={go} done={done} profile={profile} />}
         {profile && view.name === 'subject' && <Subject id={view.id} go={go} done={done} />}
-        {profile && view.name === 'lesson' && <LessonView l={byId(view.id)} go={go} done={done.includes(view.id)} toggle={() => toggleDone(view.id)} answers={answers} answer={answer} note={notes[view.id] || ''} setNote={(t: string) => setNotes({ ...notes, [view.id]: t })} isDue={!!due[view.id] && due[view.id].next <= today} review={() => review(view.id)} />}
+        {profile && view.name === 'lesson' && (LESSONS.some(l => l.id === view.id)
+          ? <LessonView l={byId(view.id)} go={go} done={done.includes(view.id)} toggle={() => toggleDone(view.id)} answers={answers} answer={answer} note={notes[view.id] || ''} setNote={(t: string) => setNotes({ ...notes, [view.id]: t })} isDue={!!due[view.id] && due[view.id].next <= today} review={() => review(view.id)} />
+          : <p className="mz-note">الدرس ده مش موجود. <button type="button" className="mz-link" onClick={() => go({ name: 'study' })}>ارجع للمواد</button></p>)}
         {profile && view.name === 'review' && <Review go={go} />}
         {profile && view.name === 'exam' && <Exam go={go} answers={answers} answer={answer} reset={() => setAnswers({})} />}
         {profile && view.name === 'bot' && <Bot go={go} />}
-        {profile && view.name === 'me' && <Me done={done} answers={answers} plan={plan} setPlan={setPlan} go={go} profile={profile} redo={() => setProfile(null)} />}
+        {profile && view.name === 'me' && <Me done={done} answers={answers} plan={plan} setPlan={setPlan} go={go} profile={profile} redo={() => setProfile(null)} onBackup={backup} onRestore={restore} />}
         <p className="mz-foot">نسخة تجريبية. المحتوى مبني على كتب البكالوريا الرسمية لوزارة التربية والتعليم.</p>
       </main>
       {profile && <nav className="mz-tabs" aria-label="التنقل">
         {([['home', 'الرئيسية'], ['study', 'المواد'], ['exam', 'امتحن'], ['bot', 'بكالورياوي'], ['me', 'أنا']] as const).map(([k, t]) =>
-          <button key={k} type="button" className={tab === k ? 'is-on' : ''} onClick={() => go({ name: k } as View)}><Icon k={k} /><span>{t}</span></button>)}
+          <button key={k} type="button" className={tab === k ? 'is-on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go({ name: k } as View)}><Icon k={k} /><span>{t}</span></button>)}
       </nav>}
     </div>
   </FileCard>;
 }
-
-
-type Sec = { h: string; ids: string[] };
-const CORE: Sec = { h: 'المواد الأساسية', ids: ['arabic', 'english', 'history'] };
-const LANGS: Sec = { h: 'لغة ثانية (اختياري)', ids: ['french2', 'german2', 'spanish2', 'italian2', 'chinese2', 'french1'] };
-const PLANS: Record<string, { title: string; note: string; secs: Sec[] }> = {
-  'طب وعلوم الحياة': { title: 'مسار الطب وعلوم الحياة', note: 'كتب المسار الرسمية متاحة.', secs: [{ h: 'مواد المسار', ids: ['physics', 'chemistry', 'math'] }, CORE, LANGS] },
-  'هندسة وعلوم الحاسب': { title: 'مسار الهندسة وعلوم الحاسب', note: 'مواد المسار: البرمجة والذكاء الاصطناعي والرياضيات والفيزياء والكيمياء، ومعاها العربي والإنجليزي والتاريخ. الرياضيات والفيزياء هنا من كتب مسار الطب لحد ما كتب المسار تتضاف.', secs: [{ h: 'مواد المسار', ids: ['programming', 'math', 'physics', 'chemistry'] }, CORE, LANGS] },
-  'أعمال': { title: 'مسار الأعمال', note: 'كتب المسار المتاحة: مبادئ الأعمال والمحاسبة (وحدات الكتاب فقط).', secs: [{ h: 'مواد المسار', ids: ['business', 'accounting', 'math'] }, CORE, LANGS] },
-  'آداب وفنون': { title: 'مسار الآداب والفنون', note: 'كتب المسار المتاحة: علم النفس. باقي كتب المسار لسه بتتجهز.', secs: [{ h: 'مواد المسار', ids: ['psychology'] }, CORE, LANGS] },
-  'g1': { title: 'أولى ثانوي · الترم الأول', note: 'كتب الترم الأول الرسمية.', secs: [
-    { h: 'اللغات', ids: ['g1-arabic', 'g1-nahw', 'g1-story', 'g1-english', 'g1-english2', 'g1-french2'] },
-    { h: 'علوم ورياضيات وتكنولوجيا', ids: ['g1-math', 'g1-science', 'g1-ict'] },
-    { h: 'اجتماعيات ودين وفلسفة', ids: ['g1-history', 'g1-philosophy', 'g1-islamic', 'g1-christian'] }] },
-};
-const planKey = (p: Profile) => p.grade === 'g1' ? 'g1' : (p.track && PLANS[p.track] ? p.track : TRACKS[0]);
 
 function Row({ id, done, go, hard }: { id: string; done: string[]; go: (v: View) => void; hard?: boolean }) {
   const s = SUBJECTS.find(x => x.id === id); if (!s) return null;
@@ -199,14 +160,6 @@ function Plan({ k, done, go, hard }: { k: string; done: string[]; go: (v: View) 
   </>;
 }
 
-function Tile({ s, done, go, hard }: { s: typeof SUBJECTS[number]; done: string[]; go: (v: View) => void; hard?: boolean }) {
-  const ls = LESSONS.filter(l => l.subject === s.id); const d = ls.filter(l => done.includes(l.id)).length;
-  return <button type="button" className="mz-tile" style={{ ['--c' as string]: colorOf(s.id) }} onClick={() => go({ name: 'subject', id: s.id })}>
-    <span className="mz-tdot">{s.title.replace(/^ال/, '').charAt(0)}</span>
-    <strong>{s.title}</strong><small>{ls.length} درس</small>
-    <Bar v={d} max={ls.length} />{hard && <span className="mz-flag">صعبة عليك</span>}
-  </button>;
-}
 function Home({ go, profile, streak, todayCount, dueIds, focus, onFocus, last, doneIds }: { go: (v: View) => void; profile: Profile; streak: number; todayCount: number; dueIds: string[]; focus: number; onFocus: () => void; last: string; doneIds: string[] }) {
   const lastL = last ? LESSONS.find(l => l.id === last) : undefined;
   const nextL = lastL ? (LESSONS.filter(l => l.subject === lastL.subject && !doneIds.includes(l.id))[0] ?? lastL) : undefined;
@@ -229,6 +182,7 @@ function Home({ go, profile, streak, todayCount, dueIds, focus, onFocus, last, d
     <Plan k={planKey(profile)} done={doneIds} go={go} hard={profile.hard} />
     <Focus onDone={onFocus} total={focus} />
     <div className="mz-quick"><button type="button" onClick={() => go({ name: 'exam' })}><Icon k="exam" />امتحن نفسك</button><button type="button" onClick={() => go({ name: 'review' })}><Icon k="review" />مراجعات نهائية</button></div>
+    <p className="mz-note mz-pad">فيه {shown.length} مواد متاحة ليك. عايز تشوف كله؟ <button type="button" className="mz-link" onClick={() => go({ name: 'study' })}>المواد</button></p>
   </>;
 }
 
@@ -237,11 +191,11 @@ function Study({ go, done, profile }: { go: (v: View) => void; done: string[]; p
   const [vt, setVt] = useState(planKey(profile));
   const mine = myGroups(profile);
   const ordered = [...GROUPS.filter(g => mine.includes(g.id)), ...GROUPS.filter(g => !mine.includes(g.id))];
-  const found = q.trim().length > 1 ? LESSONS.filter(l => (l.title + ' ' + (l.chTitle || '')).toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const found = searchLessons(q, LESSONS);
   return <>
     <h1 className="mz-t">المواد</h1>
     <input className="mz-search" type="search" value={q} placeholder="دوّر على أي درس..." aria-label="بحث" onChange={e => setQ(e.target.value)} />
-    {q.trim().length > 1 && <div className="mz-unit">{found.length === 0 && <p className="mz-note mz-pad">مفيش درس بالاسم ده.</p>}{found.slice(0, 25).map(l => <button type="button" key={l.id} className="mz-lesson" onClick={() => go({ name: 'lesson', id: l.id })}><span className="mz-lt">{l.title}</span><span className="mz-badges"><b>{subj(l.subject)}</b></span></button>)}</div>}
+    {q.trim().length > 1 && <div className="mz-unit">{found.length === 0 && <p className="mz-note mz-pad">مفيش درس بالاسم ده.</p>}{found.map(l => <button type="button" key={l.id} className="mz-lesson" onClick={() => go({ name: 'lesson', id: l.id })}><span className="mz-lt">{l.title}</span><span className="mz-badges"><b>{subj(l.subject)}</b></span></button>)}</div>}
     <div className="mz-switch">{[...TRACKS.map(t => ({ k: t, l: t })), { k: 'g1', l: 'أولى ثانوي' }].map(x => <button key={x.k} type="button" className={'mz-chipb' + (vt === x.k ? ' is-on' : '')} onClick={() => setVt(x.k)}>{x.l}</button>)}</div>
     <h2 className="mz-t2">{PLANS[vt].title}</h2>
     <Plan k={vt} done={done} go={go} hard={profile.hard} />
@@ -255,7 +209,8 @@ function Subject({ id, go, done }: { id: SubjId; go: (v: View) => void; done: st
   const ls = LESSONS.filter(l => l.subject === id);
   const parts = Array.from(new Set(ls.map(l => l.part)));
   const d = ls.filter(l => done.includes(l.id)).length;
-  const s = SUBJECTS.find(x => x.id === id)!;
+  const s = SUBJECTS.find(x => x.id === id);
+  if (!s) return <p className="mz-note">المادة دي مش موجودة. <button type="button" className="mz-link" onClick={() => go({ name: 'study' })}>ارجع للمواد</button></p>;
   return <>
     <button type="button" className="mz-back" onClick={() => go({ name: 'study' })}>‹ المواد</button>
     <div className="mz-shead" style={{ ['--c' as string]: colorOf(id) }}><span className="mz-tdot">{s.title.replace(/^ال/, '').charAt(0)}</span><div><h1>{s.title}</h1><small>{s.note} · {d} من {ls.length} درس</small></div></div>
@@ -289,11 +244,12 @@ function LessonView({ l, go, done, toggle, answers, answer, note, setNote, isDue
   </div>;
 }
 
-function QCard({ q, n, picked, answer }: { q: typeof QUESTIONS[number]; n: number; picked?: number; answer: (q: string, i: number) => void }) {
+function QCard({ q, n, picked, answer }: { q: Q; n: number; picked?: number; answer: (q: string, i: number) => void }) {
+  const { options, answer: right } = useMemo(() => shuffleOptions(q), [q.id]);
   const has = picked !== undefined;
   return <div className="mz-q"><p className="mz-qt"><bdi>{n}</bdi>. {q.text}</p>
-    {q.options.map((o, i) => <button type="button" key={i} disabled={has} className={'mz-opt' + (has && i === q.answer ? ' is-right' : '') + (has && i === picked && i !== q.answer ? ' is-wrong' : '')} onClick={() => answer(q.id, i)}>{o}</button>)}
-    {has && <div className="mz-why"><strong>{picked === q.answer ? 'إجابة صح' : 'إجابة غلط'}</strong> {q.why}<small>المصدر: {q.src}</small></div>}
+    {options.map((o, i) => <button type="button" key={i} disabled={has} className={'mz-opt' + (has && i === right ? ' is-right' : '') + (has && i === picked && i !== right ? ' is-wrong' : '')} onClick={() => answer(q.id, i)}>{o}</button>)}
+    {has && <div className="mz-why"><strong>{picked === right ? 'إجابة صح' : 'إجابة غلط'}</strong> {q.why}<small>المصدر: {q.src}</small></div>}
   </div>;
 }
 
@@ -307,38 +263,39 @@ function Review({ go }: { go: (v: View) => void }) {
 }
 
 function Exam({ go, answers, answer, reset }: { go: (v: View) => void; answers: Record<string, number>; answer: (q: string, i: number) => void; reset: () => void }) {
-  const ans = QUESTIONS.filter(q => q.id in answers); const right = ans.filter(q => answers[q.id] === q.answer).length;
+  const [only, setOnly] = useState<string>('all');
   const examSubs = Array.from(new Set(QUESTIONS.map(q => byId(q.lesson).subject)));
+  const list = only === 'all' ? QUESTIONS : QUESTIONS.filter(q => byId(q.lesson).subject === only);
+  const ans = list.filter(q => q.id in answers);
+  const right = ans.filter(q => answers[q.id] === shuffleOptions(q).answer).length;
   return <>
     <h1 className="mz-t">امتحن</h1>
     <button type="button" className="mz-more" onClick={() => go({ name: 'review' })}>مراجعات نهائية على يوتيوب ‹</button>
-    <p className="mz-note">بنك الأسئلة فيه {QUESTIONS.length} سؤال على مناهج البكالوريا ({examSubs.map(s => subj(s)).join(' · ')}). نتيجتك: {right} من {ans.length} اتجاوب.</p>
-    {examSubs.map(s => <section key={s}>
+    <p className="mz-note">بنك الأسئلة فيه {QUESTIONS.length} سؤال على مناهج البكالوريا. نتيجتك: {right} من {ans.length} اتجاوب.</p>
+    <div className="mz-switch" role="group" aria-label="اختار المادة">
+      <button type="button" className={'mz-chipb' + (only === 'all' ? ' is-on' : '')} onClick={() => setOnly('all')}>الكل</button>
+      {examSubs.map(s => <button key={s} type="button" className={'mz-chipb' + (only === s ? ' is-on' : '')} onClick={() => setOnly(s)}>{subj(s)}</button>)}
+    </div>
+    {examSubs.filter(s => only === 'all' || s === only).map(s => <section key={s}>
       <h2 className="mz-h">{subj(s)}</h2>
-      {QUESTIONS.filter(q => byId(q.lesson).subject === s).map((q, i) => <div key={q.id}><p className="mz-crumb">{byId(q.lesson).title}</p><QCard q={q} n={i + 1} picked={answers[q.id]} answer={answer} /></div>)}
+      {list.filter(q => byId(q.lesson).subject === s).map((q, i) => <div key={q.id}><p className="mz-crumb">{byId(q.lesson).title}</p><QCard q={q} n={i + 1} picked={answers[q.id]} answer={answer} /></div>)}
     </section>)}
     <button type="button" className="mz-ghostbtn" onClick={reset}>مسح الإجابات والبدء من جديد</button>
   </>;
 }
 
-
-const norm = (t: string) => t.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
-const STOP = new Set(['ما', 'هو', 'هي', 'ماذا', 'يعني', 'ايه', 'اي', 'في', 'من', 'علي', 'عن', 'الي', 'او', 'ان', 'هل', 'كيف', 'ازاي', 'لماذا', 'شرح', 'اشرح', 'لي', 'لو', 'سمحت', 'قانون', 'درس']);
-const toks = (t: string) => norm(t).split(/[^a-z0-9\u0621-\u064A]+/).filter(w => w.length > 1 && !STOP.has(w)).map(w => w.replace(/^(ال|وال|بال|لل)/, ''));
 type Msg = { who: 'me' | 'bot'; text: string; ids?: string[]; qs?: string[] };
 function Bot({ go }: { go: (v: View) => void }) {
   const [grp, setGrp] = useState('tb');
-  const [subj, setSubj] = useState<SubjId>('physics');
+  const [subjId, setSubjId] = useState<SubjId>('physics');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
-  const sname = subj ? subj_title(subj) : '';
+  const sname = subj(subjId);
   const ask = (e: React.FormEvent) => {
     e.preventDefault(); const q = text.trim(); if (!q) return; setText('');
-    const qt = toks(q);
-    const scored = LESSONS.filter(l => l.subject === subj).map(l => { const lt = toks(l.title); return { l, s: qt.filter(w => lt.some(x => x === w || (w.length > 3 && (x.startsWith(w) || w.startsWith(x))))).length }; }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 3);
-    const qq = QUESTIONS.filter(x => scored.some(c => c.l.id === x.lesson)).map(x => x.id);
-    const reply: Msg = scored.length
-      ? { who: 'bot', text: `لقيت في كتاب ${sname} الرسمي الدروس دي مرتبطة بسؤالك. افتح الدرس عشان تشوف صفحة الكتاب والفيديو والأسئلة:`, ids: scored.map(x => x.l.id), qs: qq }
+    const hit = botMatch(q, LESSONS, subjId, QUESTIONS);
+    const reply: Msg = hit.lessons.length
+      ? { who: 'bot', text: `لقيت في كتاب ${sname} الرسمي الدروس دي مرتبطة بسؤالك. افتح الدرس عشان تشوف صفحة الكتاب والفيديو والأسئلة:`, ids: hit.lessons.map(l => l.id), qs: hit.questionIds }
       : { who: 'bot', text: `مش برد غير على مادة ${sname} من محتوى المنصة. جرّب تسأل بعنوان الدرس، زي "متجهات السرعة" أو "قانون بويل".` };
     setMsgs([...msgs, { who: 'me', text: q }, reply]);
   };
@@ -346,8 +303,8 @@ function Bot({ go }: { go: (v: View) => void }) {
     <h1 className="mz-t">بكالورياوي</h1>
     <p className="mz-note">بجاوب بس من دروس المنصة وكتب الوزارة. مش بجاوب من برّه المادة.</p>
     <div className="mz-pickrow">
-      {GROUPS.map(g => <button key={g.id} type="button" className={'mz-chipb' + (grp === g.id ? ' is-on' : '')} onClick={() => { setGrp(g.id); setSubj(SUBJECTS.find(s => s.group === g.id)!.id); setMsgs([]); }}>{g.title.split(' · ')[0]}</button>)}
-      {SUBJECTS.filter(s => s.group === grp).map(s => <button key={s.id} type="button" className={'mz-chipb' + (subj === s.id ? ' is-on' : '')} onClick={() => { setSubj(s.id); setMsgs([]); }}>{s.title}</button>)}
+      {GROUPS.map(g => <button key={g.id} type="button" className={'mz-chipb' + (grp === g.id ? ' is-on' : '')} onClick={() => { setGrp(g.id); setSubjId(SUBJECTS.find(s => s.group === g.id)!.id); setMsgs([]); }}>{g.title.split(' · ')[0]}</button>)}
+      {SUBJECTS.filter(s => s.group === grp).map(s => <button key={s.id} type="button" className={'mz-chipb' + (subjId === s.id ? ' is-on' : '')} onClick={() => { setSubjId(s.id); setMsgs([]); }}>{s.title}</button>)}
     </div>
     <div className="mz-chat" aria-live="polite">
       {msgs.length === 0 && <div className="mz-msg bot">اسألني عن أي درس في {sname}. هدلك على الدرس وصفحة الكتاب.</div>}
@@ -360,11 +317,24 @@ function Bot({ go }: { go: (v: View) => void }) {
   </>;
 }
 
-function Me({ done, answers, plan, setPlan, go, profile, redo }: { profile: Profile; redo: () => void; done: string[]; answers: Record<string, number>; plan: { date: string; hours: number }; setPlan: (p: { date: string; hours: number }) => void; go: (v: View) => void }) {
-  const total = LESSONS.length; const ans = QUESTIONS.filter(q => q.id in answers); const wrong = ans.filter(q => answers[q.id] !== q.answer);
+function Me({ done, answers, plan, setPlan, go, profile, redo, onBackup, onRestore }: { profile: Profile; redo: () => void; done: string[]; answers: Record<string, number>; plan: { date: string; hours: number }; setPlan: (p: { date: string; hours: number }) => void; go: (v: View) => void; onBackup: () => string; onRestore: (text: string) => string }) {
+  const total = LESSONS.length; const ans = QUESTIONS.filter(q => q.id in answers); const wrong = ans.filter(q => answers[q.id] !== shuffleOptions(q).answer);
   const weak = Array.from(new Set(wrong.map(q => q.lesson)));
-  const days = plan.date ? Math.ceil((new Date(plan.date + 'T00:00:00').getTime() - Date.now()) / 86400000) : 0;
-  const left = total - done.length; const per = days > 0 ? Math.ceil(left / days) : 0;
+  const st = planStats(plan, total, done.length);
+  const [msg, setMsg] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const download = () => {
+    const blob = new Blob([onBackup()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `zaker-baqa-${ymd(new Date())}.json`; a.click();
+    URL.revokeObjectURL(a.href);
+    setMsg('اتنزلت نسخة من تقدّمك على جهازك.');
+  };
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    const err = onRestore(await f.text());
+    setMsg(err || 'اتحمّل تقدّمك من الملف.');
+  };
   return <>
     <h1 className="mz-t">{profile.name ? `تقدّمك يا ${profile.name}` : 'تقدّمي'}</h1>
     <p className="mz-note">{[profile.grade === 'g1' ? 'أولى ثانوي' : profile.grade === 'g2' ? 'تانية بكالوريا' : '', profile.track, profile.style].filter(Boolean).join(' · ')} <button type="button" className="mz-link" onClick={redo}>عدّل إجاباتك</button></p>
@@ -375,6 +345,14 @@ function Me({ done, answers, plan, setPlan, go, profile, redo }: { profile: Prof
     <h2 className="mz-h">خطة المذاكرة</h2>
     <div className="mz-form"><label>ميعاد امتحانك<input type="date" value={plan.date} onChange={e => setPlan({ ...plan, date: e.target.value })} /></label>
       <label>ساعات المذاكرة في اليوم<input type="number" min={1} max={14} value={plan.hours} onChange={e => setPlan({ ...plan, hours: Math.max(1, Math.min(14, Number(e.target.value) || 1)) })} /></label></div>
-    {days > 0 ? <div className="mz-callout"><strong>خطتك</strong>فاضل {days} يوم و{left} درس. يعني حوالي {per} دروس في اليوم، وكل درس تقريبًا {Math.round(plan.hours * 60 / Math.max(per, 1))} دقيقة.</div> : <p className="mz-note">اكتب ميعاد امتحانك وتطلع الخطة.</p>}
+    {st.days > 0 ? <div className="mz-callout"><strong>خطتك</strong>فاضل {st.days} يوم و{st.left} درس. يعني حوالي {st.per} دروس في اليوم، وكل درس تقريبًا {st.minutesPerLesson} دقيقة.</div> : <p className="mz-note">اكتب ميعاد امتحانك وتطلع الخطة.</p>}
+    <h2 className="mz-h">نسخة احتياطية من تقدّمك</h2>
+    <p className="mz-note">تقدّمك على جهازك بس. نزّل نسخة قبل ما تغيّر الموبايل أو تمسح بيانات المتصفح، وارجّعها على الجهاز الجديد.</p>
+    <div className="mz-pills">
+      <button type="button" onClick={download}>نزّل نسخة من تقدّمك</button>
+      <button type="button" className="mz-ghost" onClick={() => fileRef.current?.click()}>ارجّع نسخة محفوظة</button>
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="اختار ملف التقدّم" onChange={e => upload(e.target.files?.[0])} />
+    </div>
+    {msg && <p className="mz-note" role="status">{msg}</p>}
   </>;
 }
