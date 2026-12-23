@@ -51,7 +51,7 @@ export const REVISIONS = [
   { title: 'مراجعة فيزياء الصف الثاني الثانوي، الجزء الأول، أهم أفكار الامتحان', channel: 'EL Mohandes Physics', url: 'https://www.youtube.com/watch?v=XmARqXb0LaM' },
   { title: 'كتاب الامتحان فيزياء تانية ثانوي، الفصل الثالث: التداخل والحيود', channel: 'Mr. Abdalla Zein Eldin', url: 'https://www.youtube.com/watch?v=eetN6qv6U8A' },
 ];
-const HUES = ['#2a9d86', '#5b6bd6', '#e07a3f', '#c2559b', '#3f9ad6', '#8c6bd1', '#c99a14', '#d65b5b'];
+const HUES = ['#C81E2B', '#2F4858', '#B07D2B', '#6B7A4F', '#8C4A2F', '#4A3B6B', '#A3442C', '#2F5D57'];
 export const colorOf = (id: string) => HUES[Math.max(0, SUBJECTS.findIndex((s) => s.id === id)) % HUES.length];
 export const byId = (id: string) => LESSONS.find((l) => l.id === id) as Lesson;
 export const subj = (id: string) => SUBJECTS.find((s) => s.id === id)?.title ?? id;
