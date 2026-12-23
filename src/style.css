@@ -166,3 +166,52 @@ html, body, #root { margin: 0; min-height: 100%; }
 .mz-form{margin:0 16px}
 .mz-foot,.mz-main>.mz-pad{margin-inline:16px}
 .mz-ask button{background:var(--acc);color:#fff} .mz-app .mz-ask button{color:#fff}
+
+/* ===== هوية البيت: ورق وحبر وأحمر ===== */
+html,body{background:#F7F4EE}
+.mz-app{--bg:#F7F4EE;--card:#FFFDF9;--line:#E4DCCD;--ink:#16130F;--ink2:#7C7466;--acc:#C81E2B;--accsoft:#F7E8E5;--navy:#16130F;--navy2:#241E17;--yel:#E8B93B;--wrong:#B3261E;--sh:none}
+.mz-app[data-theme="dark"]{--bg:#14110E;--card:#1E1915;--line:#372F27;--ink:#F4EFE5;--ink2:#B0A392;--acc:#E4646C;--accsoft:#3A2325;--navy:#0E0C0A;--navy2:#171310;--yel:#E8B93B;--wrong:#E4646C}
+.mz-app h1,.mz-app h2,.mz-app .mz-t,.mz-app .mz-h,.mz-app .mz-t2,.mz-app .mz-lh,.mz-app .mz-brand,.mz-app .mz-rb strong{font-family:'Noto Kufi Arabic','Segoe UI',system-ui,sans-serif;letter-spacing:0}
+.mz-app .mz-brand{font-weight:800}
+.mz-top{background:var(--ink);color:var(--card);padding:6px 16px}
+.mz-app .mz-top .mz-brand{color:var(--card);font-size:20px}
+.mz-app .mz-top .mz-theme{background:rgba(255,253,249,.14);color:var(--card)}
+.mz-app .mz-search,.mz-app .mz-switch .mz-chipb,.mz-app .mz-q,.mz-app .mz-notes,.mz-app .mz-quick button,.mz-app .mz-focus,.mz-app .mz-unit summary,.mz-app .mz-msg{background:var(--bg)}
+.mz-app .mz-switch .mz-chipb{color:var(--ink2)}
+.mz-app .mz-switch .mz-chipb.is-on{background:var(--accsoft);color:var(--acc)}
+.mz-app .mz-msg.me{background:var(--accsoft);color:var(--ink) !important}
+.mz-app[data-theme="dark"] .mz-msg.me{background:#3A2325;color:#F4EFE5}
+.mz-app .mz-callout{background:var(--accsoft);border-radius:14px}
+.mz-app .mz-stats div{background:var(--bg);border:1px solid var(--line)}
+.mz-app .mz-kpis b{color:var(--acc)}
+.mz-app .mz-cta{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.mz-app .mz-cta strong{color:var(--ink)}
+.mz-app .mz-chip{background:var(--accsoft);color:var(--acc)}
+.mz-app .mz-pills button{background:var(--acc);color:#FFFDF9;border-radius:14px;min-height:52px;font-weight:800;font-family:'Noto Kufi Arabic',system-ui,sans-serif;font-size:16px}
+.mz-app .mz-pills button:disabled{background:var(--line);color:var(--ink2)}
+.mz-app .mz-pills button.mz-ghost2,.mz-app .mz-pills button.mz-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.mz-app .mz-donebtn{background:var(--acc);color:#FFFDF9}
+.mz-app .mz-donebtn.is-on{background:var(--ink);color:var(--card)}
+.mz-app .mz-big{background:var(--ink);border-radius:14px;text-align:center}
+.mz-app .mz-num.is-done{background:var(--acc);border-color:var(--acc)}
+.mz-app .mz-opt.is-right{background:var(--accsoft);border-color:var(--acc)}
+.mz-tabs{background:var(--card);border-top:1px solid var(--line)}
+.mz-app .mz-tabs button{color:var(--ink2)}
+.mz-app .mz-tabs .is-on{color:var(--ink)}
+.mz-tabs .is-on svg{background:var(--accsoft);color:var(--acc)}
+.mz-footlink{color:var(--acc);font-weight:800;text-decoration:none;display:inline-block;margin-top:6px}
+.mz-onb{padding:10px 16px 24px;max-width:600px;margin:0 auto}
+.mz-onbhero{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.mz-onbhero .mz-mark{width:46px;height:46px;flex:none}
+.mz-onbhero .mz-t{font-size:23px;margin:0 0 4px;line-height:1.35}
+.mz-onbhero .mz-note{margin:0;font-size:14px}
+.mz-onbcard{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 10px}
+.mz-onbstep{display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:13px;font-weight:700;color:var(--ink2)}
+.mz-onbstep .mz-bar{flex:1;margin:0;height:6px}
+.mz-onbcard .mz-h{margin:0 0 10px;font-size:16px;color:var(--ink)}
+.mz-onbcard .mz-pills{margin:16px 0 0;gap:8px}
+.mz-onbfeat{display:grid;gap:10px;margin-top:12px}
+@media (min-width:600px){.mz-onbfeat{grid-template-columns:repeat(3,1fr)}}
+.mz-onbfeat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.mz-onbfeat b{display:block;font-size:14px;margin-bottom:3px;font-family:'Noto Kufi Arabic',system-ui,sans-serif;font-weight:800}
+.mz-onbfeat small{color:var(--ink2);font-size:12.5px;line-height:1.65}
