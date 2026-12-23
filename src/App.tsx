@@ -16,7 +16,7 @@ const ICONS: Record<string, string> = {
   exam: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9',
 };
 function Icon({ k }: { k: string }) { return <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[k]} /></svg>; }
-function Mark() { return <svg className="mz-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#ffc933" /><path d="M6 21h8l3-8 5 15 3-7h9" fill="none" stroke="#1f2747" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>; }
+function Mark() { return <svg className="mz-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#F7F4EE" stroke="#16130F" strokeWidth="2.2" /><path d="M14 9.5h12v21.5l-6-4.6-6 4.6z" fill="#C81E2B" /><path d="M17.6 15.6h4.8M17.6 19.4h4.8" stroke="#F7F4EE" strokeWidth="1.7" strokeLinecap="round" /></svg>; }
 
 function Ext({ href, children, cls }: { href: string; children: React.ReactNode; cls?: string }) {
   return <a className={cls || 'mz-link'} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -32,9 +32,15 @@ function Onboarding({ onDone, onSkip }: { onDone: (p: Profile) => void; onSkip: 
   const next = () => (step + 1 >= steps ? onDone(p) : setStep(step + 1));
   const can = kind === 1 ? !!p.grade : kind === 2 ? !!p.track : true;
   return <section className="mz-onb">
-    <h1 className="mz-t">أهلًا بيك في ذاكر بقا</h1>
-    <p className="mz-note">كام سؤال سريع نظبط بيهم المنصة على مستواك. السؤال {step + 1} من {steps}.</p>
-    <span className="mz-bar"><i style={{ width: `${((step + 1) / steps) * 100}%` }} /></span>
+    <div className="mz-onbhero">
+      <Mark />
+      <div>
+        <h1 className="mz-t">أهلًا بيك في ذاكر بقا</h1>
+        <p className="mz-note">كام سؤال سريع نظبط بيهم المنصة على مستواك.</p>
+      </div>
+    </div>
+    <div className="mz-onbcard">
+    <div className="mz-onbstep"><span>السؤال {step + 1} من {steps}</span><span className="mz-bar"><i style={{ width: `${((step + 1) / steps) * 100}%` }} /></span></div>
     {kind === 0 && <div className="mz-form"><label>اسمك إيه؟<input type="text" value={p.name} maxLength={30} onChange={e => set({ name: e.target.value })} /></label></div>}
     {kind === 1 && <><h2 className="mz-h">إنت في أنهي سنة؟</h2><div className="mz-chips">{([['g1', 'أولى ثانوي'], ['g2', 'تانية بكالوريا']] as const).map(([k, t]) => <button key={k} type="button" className={'mz-chipb' + (p.grade === k ? ' is-on' : '')} onClick={() => set({ grade: k, hard: [] })}>{t}</button>)}</div></>}
     {kind === 2 && <><h2 className="mz-h">مسارك إيه؟</h2><div className="mz-chips">{TRACKS.map(t => <button key={t} type="button" className={'mz-chipb' + (p.track === t ? ' is-on' : '')} onClick={() => set({ track: t })}>{t}</button>)}</div>{p.track && p.track !== TRACKS[0] && <p className="mz-note">كتب مسارك لسه بتتجهز. هتلاقي المتاح من الكتب الرسمية، ومنه اللغات والمواد الإضافية.</p>}</>}
@@ -44,6 +50,12 @@ function Onboarding({ onDone, onSkip }: { onDone: (p: Profile) => void; onSkip: 
       {step > 0 && <button type="button" className="mz-ghost mz-ghost2" onClick={() => setStep(step - 1)}>رجوع</button>}
       <button type="button" className="mz-ghost mz-ghost2" onClick={onSkip}>تخطّى</button></div>
     <p className="mz-note">إجاباتك محفوظة على جهازك بس. مفيش حساب على سيرفر، ولا حد تاني بيشوفها.</p>
+    </div>
+    <div className="mz-onbfeat">
+      <div><b>خطة على ميعاد امتحانك</b><small>اكتب تاريخ الامتحان والساعات، والمنصة تقسّم الدروس على الأيام.</small></div>
+      <div><b>دروس كتب الوزارة</b><small>كل درس بروابط الكتاب الرسمي، والتقدّم بيتحفظ درس ورا درس.</small></div>
+      <div><b>بيشتغل أوفلاين</b><small>تفتحه من غير نت بعد أول زيارة، ومحتاجهاش حساب.</small></div>
+    </div>
   </section>;
 }
 
@@ -133,7 +145,7 @@ export function App() {
         {profile && view.name === 'exam' && <Exam go={go} answers={answers} answer={answer} reset={() => setAnswers({})} />}
         {profile && view.name === 'bot' && <Bot go={go} />}
         {profile && view.name === 'me' && <Me done={done} answers={answers} plan={plan} setPlan={setPlan} go={go} profile={profile} redo={() => setProfile(null)} onBackup={backup} onRestore={restore} />}
-        <p className="mz-foot">نسخة تجريبية. المحتوى مبني على كتب البكالوريا الرسمية لوزارة التربية والتعليم.</p>
+        <p className="mz-foot">نسخة تجريبية. المحتوى مبني على كتب البكالوريا الرسمية لوزارة التربية والتعليم.<br /><a className="mz-footlink" href="https://abdalhady.vercel.app/#projects" target="_blank" rel="noopener noreferrer">بقية مشاريع عبدالهادي ↗</a></p>
       </main>
       {profile && <nav className="mz-tabs" aria-label="التنقل">
         {([['home', 'الرئيسية'], ['study', 'المواد'], ['exam', 'امتحن'], ['bot', 'بكالورياوي'], ['me', 'أنا']] as const).map(([k, t]) =>
